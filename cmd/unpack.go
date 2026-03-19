@@ -15,8 +15,10 @@ import (
 	"io"
 	"log"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"sync"
 )
@@ -76,6 +78,11 @@ var unpackCmd = &cobra.Command{
 
 		for _, kk := range keys {
 			color.Cyan("  - %-5s %5d\n", kk[0], kk[1])
+		}
+
+		// 解包完成后打开输出目录
+		if absOutput, err := filepath.Abs(output); err == nil {
+			openDir(absOutput)
 		}
 	},
 }
@@ -257,6 +264,17 @@ func decryptFile(wxid, wxapkgPath string) []byte {
 	originData = append(originData[:1023], afData...)
 
 	return originData
+}
+
+func openDir(path string) {
+	switch runtime.GOOS {
+	case "windows":
+		_ = exec.Command("explorer", path).Start()
+	case "darwin":
+		_ = exec.Command("open", path).Start()
+	case "linux":
+		_ = exec.Command("xdg-open", path).Start()
+	}
 }
 
 func init() {
