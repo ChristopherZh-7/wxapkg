@@ -4,15 +4,21 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	ua "github.com/wux1an/fake-useragent"
 	"io"
 	"net/http"
 	"os"
+	"strings"
+	"time"
 )
 
 var cachedWxid = make(map[string]WxidInfo)
 
 const CachePath = "wxid.json"
+const defaultAppIDQueryEndpoint = "https://kainy.cn/api/weapp/info/"
+
+var httpClient = &http.Client{Timeout: 15 * time.Second}
 
 func init() {
 	loadWxidCache()
@@ -77,7 +83,11 @@ func (*queryWxid) Query(wxid string) (WxidInfo, error) {
 	}
 
 	body, _ := json.Marshal(queryWxidReqBody{Appid: wxid})
-	req, err := http.NewRequest("POST", "https://kainy.cn/api/weapp/info/", bytes.NewReader(body))
+	endpoint := strings.TrimSpace(os.Getenv("WXAPKG_API_URL"))
+	if endpoint == "" {
+		endpoint = defaultAppIDQueryEndpoint
+	}
+	req, err := http.NewRequest("POST", endpoint, bytes.NewReader(body))
 	if err != nil {
 		return WxidInfo{}, err
 	}
@@ -85,19 +95,28 @@ func (*queryWxid) Query(wxid string) (WxidInfo, error) {
 	req.Header.Set("User-Agent", ua.Random())
 	req.Header.Set("Content-Type", "application/json;charset=utf-8")
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		return WxidInfo{}, err
 	}
 
+	defer resp.Body.Close()
 	all, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return WxidInfo{}, err
 	}
 
+	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
+		return WxidInfo{}, fmt.Errorf("information service returned HTTP %d", resp.StatusCode)
+	}
+
 	var respObj queryWxidRespBody
 	if err := json.Unmarshal(all, &respObj); err != nil {
-		return WxidInfo{}, err
+		preview := strings.TrimSpace(string(all))
+		if len(preview) > 100 {
+			preview = preview[:100] + "..."
+		}
+		return WxidInfo{}, fmt.Errorf("information service returned non-JSON data: %q", preview)
 	}
 
 	if respObj.Code != 0 {

@@ -38,6 +38,12 @@ var scanCmd = &cobra.Command{
 
 			var wxid = regAppId.FindStringSubmatch(file.Name())[1]
 			info, err := util.WxidQuery.Query(wxid)
+			if info.Nickname == "" {
+				info.Nickname = "Local mini program (" + wxid + ")"
+			}
+			if info.Description == "" {
+				info.Description = "Name lookup unavailable; local package detected"
+			}
 			info.Location = filepath.Join(root, file.Name())
 			info.Wxid = wxid
 			if err != nil {
@@ -45,6 +51,14 @@ var scanCmd = &cobra.Command{
 			}
 
 			wxidInfos = append(wxidInfos, info)
+		}
+
+		plain, _ := cmd.Flags().GetBool("plain")
+		if plain {
+			for _, info := range wxidInfos {
+				fmt.Printf("%s\t%s\t%s\t%s\n", info.Wxid, info.Nickname, info.Description, info.Error)
+			}
+			return
 		}
 
 		var tui = newScanTui(wxidInfos)
@@ -70,4 +84,5 @@ func init() {
 	RootCmd.AddCommand(scanCmd)
 
 	scanCmd.Flags().StringP("root", "r", util.GetDefaultAppletRoot(), "the mini app path (supports WeChat 3.x and 4.x)")
+	scanCmd.Flags().Bool("plain", false, "print scan results without the interactive interface")
 }

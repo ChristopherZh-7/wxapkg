@@ -31,10 +31,22 @@ func newScanTui(wxidInfo []util.WxidInfo) *scanTui {
 
 	var rows = make([]table.Row, 0, len(wxidInfo))
 	for _, info := range wxidInfo {
+		name := info.Nickname
+		if name == "" {
+			name = "Local mini program (" + info.Wxid + ")"
+		}
+		developer := info.PrincipalName
+		if developer == "" {
+			developer = "-"
+		}
+		description := info.Description
+		if description == "" {
+			description = "Name lookup unavailable; local package detected"
+		}
 		rows = append(rows, []string{
-			info.Nickname,
-			info.PrincipalName,
-			info.Description,
+			name,
+			developer,
+			description,
 		})
 	}
 
@@ -126,20 +138,21 @@ func (s *scanTui) renderDetail() string {
 	var title = color.New(color.FgMagenta, color.Bold).Sprint
 	var content = color.CyanString
 
-	if info.Error != "" {
-		result += title("  error: ") + color.RedString(info.Error) + "\n"
-	}
-
-	if info.Error == "" {
-		result += title("  wxid: ") + content(info.Wxid) + "\n"
-		result += title("  Name: ") + content(info.Nickname) + "\n"
+	result += title("  wxid: ") + content(info.Wxid) + "\n"
+	result += title("  Name: ") + content(info.Nickname) + "\n"
+	if info.PrincipalName != "" {
 		result += title("  Developer: ") + content(info.PrincipalName) + "\n"
+	}
+	if info.Description != "" {
 		result += title("  Description: ") + content(info.Description) + "\n"
+	}
+	if info.Error != "" {
+		result += title("  Lookup warning: ") + color.RedString(info.Error) + "\n"
 	}
 
 	result += title("  Location: ") + content(link(info.Location)) + "\n"
 
-	if info.Error == "" {
+	if info.Avatar != "" {
 		result += title("  Avatar: ") + content(link(info.Avatar)) + "\n"
 	}
 
