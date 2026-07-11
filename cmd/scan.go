@@ -46,6 +46,7 @@ var scanCmd = &cobra.Command{
 			}
 			info.Location = filepath.Join(root, file.Name())
 			info.Wxid = wxid
+			info.Unpacked = isUnpacked(wxid)
 			if err != nil {
 				info.Error = fmt.Sprintf("%v", err)
 			}
@@ -56,7 +57,11 @@ var scanCmd = &cobra.Command{
 		plain, _ := cmd.Flags().GetBool("plain")
 		if plain {
 			for _, info := range wxidInfos {
-				fmt.Printf("%s\t%s\t%s\t%s\n", info.Wxid, info.Nickname, info.Description, info.Error)
+				status := "Not unpacked"
+				if info.Unpacked {
+					status = "Unpacked"
+				}
+				fmt.Printf("%s\t%s\t%s\t%s\t%s\n", info.Wxid, status, info.Nickname, info.Description, info.Error)
 			}
 			return
 		}
@@ -78,6 +83,11 @@ var scanCmd = &cobra.Command{
 		unpackCmd.Run(unpackCmd, []string{"detailFilePath", detailFilePath})
 		_ = os.WriteFile(detailFilePath, []byte(tui.selected.Json()), 0600)
 	},
+}
+
+func isUnpacked(wxid string) bool {
+	entries, err := os.ReadDir(wxid)
+	return err == nil && len(entries) > 0
 }
 
 func init() {

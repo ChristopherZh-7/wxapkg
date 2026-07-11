@@ -43,8 +43,13 @@ func newScanTui(wxidInfo []util.WxidInfo) *scanTui {
 		if description == "" {
 			description = "Name lookup unavailable; local package detected"
 		}
+		status := "Not unpacked"
+		if info.Unpacked {
+			status = "Unpacked"
+		}
 		rows = append(rows, []string{
 			name,
+			status,
 			developer,
 			description,
 		})
@@ -53,8 +58,9 @@ func newScanTui(wxidInfo []util.WxidInfo) *scanTui {
 	var title = color.New(color.FgMagenta, color.Bold).Sprint
 	columns := []table.Column{
 		{Title: title("Name"), Width: 20},
-		{Title: title("Developer"), Width: 30},
-		{Title: title("Description"), Width: 40},
+		{Title: title("Status"), Width: 14},
+		{Title: title("Developer"), Width: 24},
+		{Title: title("Description"), Width: 32},
 	}
 	prog.Width = 0
 	for _, c := range columns {
@@ -140,6 +146,11 @@ func (s *scanTui) renderDetail() string {
 
 	result += title("  wxid: ") + content(info.Wxid) + "\n"
 	result += title("  Name: ") + content(info.Nickname) + "\n"
+	status := "Not unpacked"
+	if info.Unpacked {
+		status = "Unpacked"
+	}
+	result += title("  Status: ") + content(status) + "\n"
 	if info.PrincipalName != "" {
 		result += title("  Developer: ") + content(info.PrincipalName) + "\n"
 	}
