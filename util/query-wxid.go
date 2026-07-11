@@ -46,10 +46,11 @@ func saveCache() {
 var WxidQuery = &queryWxid{}
 
 type WxidInfo struct {
-	Wxid     string `json:"-"` // not marshal
-	Location string `json:"-"` // not marshal
-	Error    string `json:"-"` // not marshal
-	Unpacked bool   `json:"-"` // not marshal
+	Wxid             string `json:"-"` // not marshal
+	Location         string `json:"-"` // not marshal
+	Error            string `json:"-"` // not marshal
+	Unpacked         bool   `json:"-"` // not marshal
+	PackageAvailable bool   `json:"-"` // not marshal
 
 	Nickname      string `json:"nickname"`
 	Username      string `json:"username"`

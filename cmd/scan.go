@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 )
 
 var scanCmd = &cobra.Command{
@@ -47,6 +48,7 @@ var scanCmd = &cobra.Command{
 			info.Location = filepath.Join(root, file.Name())
 			info.Wxid = wxid
 			info.Unpacked = isUnpacked(wxid)
+			info.PackageAvailable = hasWxapkg(info.Location)
 			if err != nil {
 				info.Error = fmt.Sprintf("%v", err)
 			}
@@ -57,10 +59,7 @@ var scanCmd = &cobra.Command{
 		plain, _ := cmd.Flags().GetBool("plain")
 		if plain {
 			for _, info := range wxidInfos {
-				status := "Not unpacked"
-				if info.Unpacked {
-					status = "Unpacked"
-				}
+				status := packageStatus(info)
 				fmt.Printf("%s\t%s\t%s\t%s\t%s\n", info.Wxid, status, info.Nickname, info.Description, info.Error)
 			}
 			return
@@ -88,6 +87,28 @@ var scanCmd = &cobra.Command{
 func isUnpacked(wxid string) bool {
 	entries, err := os.ReadDir(wxid)
 	return err == nil && len(entries) > 0
+}
+
+func hasWxapkg(root string) bool {
+	found := false
+	_ = filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
+		if err == nil && !entry.IsDir() && strings.EqualFold(filepath.Ext(entry.Name()), ".wxapkg") {
+			found = true
+			return filepath.SkipAll
+		}
+		return nil
+	})
+	return found
+}
+
+func packageStatus(info util.WxidInfo) string {
+	if info.Unpacked {
+		return "Unpacked"
+	}
+	if !info.PackageAvailable {
+		return "Package missing"
+	}
+	return "Ready to unpack"
 }
 
 func init() {

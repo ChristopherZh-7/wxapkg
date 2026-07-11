@@ -43,10 +43,7 @@ func newScanTui(wxidInfo []util.WxidInfo) *scanTui {
 		if description == "" {
 			description = "Name lookup unavailable; local package detected"
 		}
-		status := "Not unpacked"
-		if info.Unpacked {
-			status = "Unpacked"
-		}
+		status := packageStatus(info)
 		rows = append(rows, []string{
 			name,
 			status,
@@ -117,6 +114,9 @@ func (s *scanTui) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "q", "ctrl+c":
 			return s, tea.Quit
 		case "enter":
+			if !s.raw[s.table.Cursor()].PackageAvailable {
+				return s, nil
+			}
 			s.selected = &s.raw[s.table.Cursor()]
 			return s, tea.Quit
 		}
@@ -146,11 +146,11 @@ func (s *scanTui) renderDetail() string {
 
 	result += title("  wxid: ") + content(info.Wxid) + "\n"
 	result += title("  Name: ") + content(info.Nickname) + "\n"
-	status := "Not unpacked"
-	if info.Unpacked {
-		status = "Unpacked"
-	}
+	status := packageStatus(info)
 	result += title("  Status: ") + content(status) + "\n"
+	if !info.PackageAvailable {
+		result += title("  Package: ") + color.YellowString("Open this mini program in WeChat to download it, then scan again") + "\n"
+	}
 	if info.PrincipalName != "" {
 		result += title("  Developer: ") + content(info.PrincipalName) + "\n"
 	}
